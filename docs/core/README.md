@@ -20,8 +20,8 @@ Enable OpenStudio SI HVAC Modeler alongside the core to continue HVAC work. Clau
 
 ## Provenance
 
-- Package version: `0.5.1`
+- Package version: `0.5.2`
 - MCP interface contract: `6.0`
 - Runtime mode: `marketplace`
-- Source revision: `3bfe2da72c2ea8a52a23c7a9c5109b34dddffac7`
+- Source revision: `fda2421ce1a186941edaba859d5409708cfc9d5b`
 - Complete machine-readable metadata: [`.generated.json`](../../.generated.json)
