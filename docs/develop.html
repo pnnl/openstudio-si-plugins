@@ -45,22 +45,21 @@
       <div class="intro">
         <p class="eyebrow">OpenStudio SI developer documentation</p>
         <h1>Develop an OpenStudio SI plugin</h1>
-        <p>Build and release skills, scripts, and MCP servers for Claude Code and Codex. This guide uses OpenStudio SI 0.5.1 and includes the CLI reference, schemas, and a complete worked example.</p>
+        <p>Build and release skills, scripts, and MCP servers for Claude Code and Codex. This guide uses OpenStudio SI 0.5.2 and includes the CLI reference, schemas, and a complete worked example.</p>
       </div>
 
       <section id="quickstart">
         <h2>Quickstart</h2>
-        <p>Use <strong>Python 3.10 or newer</strong> with a compatible <a href="https://pypi.org/project/openstudio/3.11.0/#files">OpenStudio SDK 3.11.0 wheel</a>. The contributor CI uses Python 3.13. On Windows x64, the SDK publishes wheels for CPython 3.10 through 3.13 within the supported range. Run these commands in Bash or Zsh from the directory where you want the project. If needed, replace <code>python3</code> with the command for your chosen interpreter. The bootstrap environment lives in a temporary directory and the project gets its own <code>.venv</code>.</p>
+        <p>Use <strong>Python 3.10 or newer</strong> with a compatible <a href="https://pypi.org/project/openstudio/3.11.0/#files">OpenStudio SDK 3.11.0 wheel</a>. The contributor CI uses Python 3.13. On Windows x64, the SDK publishes wheels for CPython 3.10 through 3.13 within the supported range. Run these commands in Bash or Zsh from the directory where you want the project. If needed, replace <code>python3</code> with the command for your chosen interpreter.</p>
+        <p>Create the project folder, activate its virtual environment, and run <code>plugin init .</code> there. This workflow requires OpenStudio SI 0.5.2. The project folder can already contain its <code>.venv</code>.</p>
         <pre tabindex="0"><code>python3 --version
-bootstrap=&quot;$(mktemp -d)&quot;
-python3 -m venv &quot;$bootstrap&quot;
-&quot;$bootstrap/bin/python&quot; -m pip install &#x27;openstudio-si[plugin-dev]==0.5.1&#x27;
-&quot;$bootstrap/bin/openstudio-si&quot; plugin init ./osm-model-summary --id osm-model-summary \
-  --name &quot;OSM Model Summary&quot; --owner my-lab --maintainer &quot;Your Name&quot; --license MIT
+mkdir osm-model-summary
 cd osm-model-summary
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install &#x27;openstudio-si[plugin-dev]==0.5.1&#x27;</code></pre>
+python -m pip install 'openstudio-si[plugin-dev]==0.5.2'
+openstudio-si plugin init . --id osm-model-summary \
+  --name "OSM Model Summary" --owner my-lab --maintainer "Your Name" --license MIT</code></pre>
         <p>Use your organization’s owner ID, maintainer name, and approved license. You can export the generated starter immediately. Use <code>--with-mcp</code> when scaffolding a plugin that needs an MCP server.</p>
         <pre tabindex="0"><code>openstudio-si plugin check-project .
 openstudio-si plugin validate ./plugin
@@ -100,7 +99,7 @@ openstudio-si plugin export ./plugin --host all --output ./dist/starter \
 
       <section id="cli">
         <h2>CLI reference</h2>
-        <p>The reference below shows command usage and flags from version 0.5.1. Expand a command for its arguments.</p>
+        <p>The reference below shows command usage and flags from version 0.5.2. Expand a command for its arguments.</p>
         <details id="plugin-init"><summary><code>openstudio-si plugin init</code></summary><p>Generate a project with a source manifest, a starter skill, evaluation examples, and CI stubs. Use --with-mcp when your plugin needs a server.</p><pre tabindex="0"><code>usage: openstudio-si plugin init [-h] --id IDENTITY
                                  --license {BSD-2-Clause,BSD-3-Clause,MIT}
                                  [--copyright-holder COPYRIGHT_HOLDER] [--name NAME]
@@ -111,7 +110,8 @@ openstudio-si plugin export ./plugin --host all --output ./dist/starter \
                                  destination
 
 positional arguments:
-  destination
+  destination           New or empty project directory, or one containing only a Python
+                        .venv.
 
 options:
   -h, --help            show this help message and exit
@@ -270,7 +270,7 @@ options:
             <tr><th scope="row"><code>schema_version</code></th><td>Required. Use draft version <code>"0.1"</code>.</td></tr>
             <tr><th scope="row"><code>id</code>, <code>name</code>, <code>description</code>, <code>version</code></th><td>Required. Use a lowercase hyphenated ID and a SemVer release version. <code>openstudio-si</code> and <code>openstudio-si-hvac</code> are reserved IDs.</td></tr>
             <tr><th scope="row"><code>owner</code>, <code>license</code>, <code>contributors</code></th><td>Owner and license are required. Record the owner ID and maintainers. Contributors are optional.</td></tr>
-            <tr><th scope="row"><code>compatibility.harness_api</code></th><td>Required. The 0.5.1 tooling implements harness API <code>0.1.0</code>. Declare a range compatible with that API. This is separate from the core plugin version.</td></tr>
+            <tr><th scope="row"><code>compatibility.harness_api</code></th><td>Required. The 0.5.2 tooling implements harness API <code>0.1.0</code>. Declare a range compatible with that API. This is separate from the core plugin version.</td></tr>
             <tr><th scope="row"><code>dependencies</code></th><td>Required list. Each entry has an ID, kind, target, required flag, and probe. Use an empty list when there are no dependencies.</td></tr>
             <tr><th scope="row"><code>capabilities</code></th><td>Required. Describe at least one capability and reference dependency IDs in its <code>requires</code> list.</td></tr>
             <tr><th scope="row"><code>evaluation.cases</code></th><td>Required path to evaluation cases inside the source plugin.</td></tr>
@@ -281,7 +281,7 @@ options:
         <p>Supported dependency kinds are plugin, Python distribution, command, MCP server, dataset, and configuration. Python requirements use PEP 440, such as <code>==3.11.0</code>. Plugin ranges use space-separated SemVer comparisons, such as <code>&gt;=0.5.0 &lt;0.6.0</code>. An MCP dependency can reference the ID of its declared provider plugin.</p>
         <p>Doctor can report ready, unavailable, or unknown. A metadata check establishes what it can observe about declarations and prerequisites. Check the report’s evidence for runtime probes, and verify actual enablement in the host. Runtime probes are opt-in and require an explicit profile.</p>
         <h3>Machine-readable contracts</h3>
-        <p>These schemas ship with the 0.5.1 tooling. The exporter and validator also enforce rules across files and dependencies.</p>
+        <p>These schemas ship with the 0.5.2 tooling. The exporter and validator also enforce rules across files and dependencies.</p>
         <details><summary>Plugin manifest JSON Schema</summary><pre tabindex="0"><code>{
   &quot;$schema&quot;: &quot;https://json-schema.org/draft/2020-12/schema&quot;,
   &quot;title&quot;: &quot;Draft OpenStudio SI plugin identity and dependency manifest 0.1&quot;,
@@ -2077,7 +2077,7 @@ PYTHON</code></pre>
     }]
   }
 }</code></pre>
-        <p>The expected counts and synthetic fixture are public demo data. Release packages can include them. For local agent and judge evaluation, install <code>openstudio-si[eval]==0.5.1</code>, copy the generated <code>eval-run.example.yaml</code> to <code>eval-run.local.yaml</code>, and set the export paths, model suppliers, and credentials in your local runtime. On Claude, allow Bash for the bundled script. Keep local configuration with sensitive values out of Git. Judge scores are advisory.</p>
+        <p>The expected counts and synthetic fixture are public demo data. Release packages can include them. For local agent and judge evaluation, install <code>openstudio-si[eval]==0.5.2</code>, copy the generated <code>eval-run.example.yaml</code> to <code>eval-run.local.yaml</code>, and set the export paths, model suppliers, and credentials in your local runtime. On Claude, allow Bash for the bundled script. Keep local configuration with sensitive values out of Git. Judge scores are advisory.</p>
         <h3 id="osm-test">Export and test in both hosts</h3>
         <pre tabindex="0"><code>openstudio-si plugin check-project .
 openstudio-si plugin validate ./plugin
@@ -2100,7 +2100,7 @@ openstudio-si eval report --run ./outputs/evals/run-001</code></pre>
           <li>The source workflow attaches <code>release.json</code> and both host archives. When the central importer is enabled and your plugin is enrolled, it verifies the release against its GitHub source and proposes a pull request for maintainer review.</li>
         </ol>
         <pre tabindex="0"><code>openstudio-si plugin configure-ci . \
-  --workflow-ref &quot;$REVIEWED_HARNESS_SHA&quot; --tooling-version 0.5.1</code></pre>
+  --workflow-ref &quot;$REVIEWED_HARNESS_SHA&quot; --tooling-version 0.5.2</code></pre>
         <p>Set <code>REVIEWED_HARNESS_SHA</code> to the full commit SHA that contains the reusable workflows. Your source repository uses its GitHub release permissions. Marketplace credentials remain with marketplace maintainers.</p>
       </section>
     </main>
