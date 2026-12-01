@@ -34,9 +34,10 @@
 <a href="#walkthrough">OSM walkthrough</a>
         <div class="subnav">
           <a href="#osm-skill">Skill and script</a>
-          <a href="#osm-fixture">Fixture and evaluation</a>
+          <a href="#osm-fixture">Fixture and test case</a>
           <a href="#osm-test">Export and test</a>
         </div>
+        <a href="#first-evaluation">Run your first evaluation</a>
         <a href="#publish">Release a plugin</a>
       </nav>
     </details>
@@ -66,7 +67,7 @@ openstudio-si plugin validate ./plugin
 mkdir -p dist
 openstudio-si plugin export ./plugin --host all --output ./dist/starter \
   &gt; dist/starter-report.json</code></pre>
-        <p>Continue with the <a href="#walkthrough">OSM walkthrough</a> to replace the starter with a working model summary.</p>
+        <p>Continue with the <a href="#walkthrough">OSM walkthrough</a> to replace the starter with a working model summary. The checks above validate the project and export without calling a model. Use <a href="#first-evaluation">Run your first evaluation</a> when you’re ready to try a hosted agent.</p>
       </section>
 
       <section id="core">
@@ -86,6 +87,8 @@ openstudio-si plugin export ./plugin --host all --output ./dist/starter \
         <pre tabindex="0"><code>my-plugin/
   AGENTS.md, CLAUDE.md         Contributor guidance
   .github/workflows/           Validation and release stubs
+  src/si_my_plugin/            Python package scaffold for installable code
+  eval-run.example.yaml         Sample local evaluation configuration
   plugin/
     openstudio-si-plugin.yaml  Identity, dependencies, and capabilities
     skills/&lt;skill&gt;/SKILL.md    Agent instructions
@@ -94,6 +97,8 @@ openstudio-si plugin export ./plugin --host all --output ./dist/starter \
     evals/cases/               Evaluation cases
   dist/                        Local host exports and release assets</code></pre>
         <p>Keep authored source in <code>plugin/</code>. Exports generate the Claude and Codex metadata from the same source. Declare additional package resources with <code>package.include</code> and use paths relative to the plugin root.</p>
+        <p><strong>Where does Python code go?</strong> For a skill-only plugin, put its bundled scripts under <code>plugin/skills/&lt;skill&gt;/scripts/</code>. You can leave the generated <code>src/si_&lt;plugin_id&gt;/</code> package as-is. For this demo the folder is <code>src/si_osm_model_summary/</code>. It is the Python package referenced by <code>pyproject.toml</code>. With <code>--with-mcp</code>, it also contains <code>server.py</code>, which provides the installed MCP command.</p>
+        <p><strong>Which examples matter first?</strong> Replace the starter skill and its sample case as you build the OSM example. Use the fixture to check your script directly. The reference and judge calibration examples demonstrate advanced evaluation behavior. The example YAML is a template for a local run, and the generated license, contributor instructions, and CI stubs support the project and release.</p>
         <p>For an existing repository, scaffold into a temporary project and bring over the plugin manifest, desired skill layout, and workflow stubs. Keep the existing license and set the manifest and reusable workflows for the actual source repository.</p>
       </section>
 
@@ -2077,7 +2082,7 @@ PYTHON</code></pre>
     }]
   }
 }</code></pre>
-        <p>The expected counts and synthetic fixture are public demo data. Release packages can include them. For local agent and judge evaluation, install <code>openstudio-si[eval]==0.5.2</code>, copy the generated <code>eval-run.example.yaml</code> to <code>eval-run.local.yaml</code>, and set the export paths, model suppliers, and credentials in your local runtime. On Claude, allow Bash for the bundled script. Keep local configuration with sensitive values out of Git. Judge scores are advisory.</p>
+        <p>The expected counts and synthetic fixture are public demo data. The JSON file defines what to ask the agent and what to check. Its optional <code>judge</code> block is a scoring rubric. You can keep it in the case while running the agent without a judge.</p>
         <h3 id="osm-test">Export and test in both hosts</h3>
         <pre tabindex="0"><code>openstudio-si plugin check-project .
 openstudio-si plugin validate ./plugin
@@ -2085,10 +2090,44 @@ mkdir -p dist
 openstudio-si plugin export ./plugin --host all --output ./dist/plugin \
   &gt; dist/export-report.json
 openstudio-si plugin check-hosts dist/export-report.json</code></pre>
-        <p>With both host CLIs available, check that the exports contain one skill and zero MCP servers. Load the appropriate export and ask the agent to summarize the fixture. Compare the agent’s counts and caveats with the script’s JSON. The case can also run through the evaluation CLI.</p>
+        <p>With both host CLIs available, check that the exports contain one skill and zero MCP servers. Load the appropriate export and ask the agent to summarize the fixture. Compare its counts and caveats with the script’s JSON. To capture a repeatable run, continue below.</p>
+      </section>
+
+      <section id="first-evaluation">
+        <h2>Run your first evaluation</h2>
+        <p>Start with one exported plugin, one case, and one agent. Add a judge later if you want an advisory score.</p>
+        <ol>
+          <li><strong>Case files</strong> in <code>plugin/evals/cases/</code> define the task, fixture paths, and expected behavior. The OSM walkthrough already supplies a case.</li>
+          <li><strong>Run configuration</strong> in <code>eval-run.local.yaml</code> selects the host, exported plugin, model, and credential variable. Put this file at the project root so the relative export path resolves.</li>
+        </ol>
+        <h3>Capture a Claude Code run</h3>
+        <p>Finish the walkthrough’s export step. Keep the project venv active, make sure <code>claude</code> is on your PATH, and make your Anthropic API key available in the terminal as <code>ANTHROPIC_API_KEY</code>. Save this minimal configuration as <code>eval-run.local.yaml</code> and replace the model placeholder with a model ID available to your account. <code>api_key_env</code> is the variable name. Bash lets the agent execute the bundled summary script.</p>
+        <pre tabindex="0"><code>schema_version: &quot;0.1&quot;
+host: claude
+plugins:
+  - ./dist/plugin/claude/osm-model-summary
+agent:
+  model: REPLACE_WITH_YOUR_CLAUDE_MODEL_ID
+  api_key_env: ANTHROPIC_API_KEY
+  allowed_tools: [Read, Glob, Grep, Skill, Bash]</code></pre>
+        <p>Run these commands from the project root. Pick a fresh output directory for each run. Read <code>outputs/evals/run-001/report.md</code> for the recorded checks and any gaps. Re-export from updated source before running against a changed plugin.</p>
         <pre tabindex="0"><code>openstudio-si eval run --plugin ./plugin --cases ./plugin/evals/cases \
   --config ./eval-run.local.yaml --output ./outputs/evals/run-001
 openstudio-si eval report --run ./outputs/evals/run-001</code></pre>
+        <p>For Codex, set <code>host: codex</code>, use <code>./dist/plugin/codex/osm-model-summary</code>, choose an OpenAI model, and use <code>OPENAI_API_KEY</code>. Omit the Claude-specific <code>allowed_tools</code> entry.</p>
+        <h3>Add a judge to the saved run</h3>
+        <p>To score the walkthrough’s rubric, save this example as <code>judge.local.yaml</code>, replace the model placeholder, and make the judge key available as <code>OPENAI_API_KEY</code> in your terminal. The agent and judge credentials are configured independently.</p>
+        <pre tabindex="0"><code>framework: deepeval
+provider: openai
+model: REPLACE_WITH_YOUR_JUDGE_MODEL_ID
+api_key_env: OPENAI_API_KEY</code></pre>
+        <pre tabindex="0"><code>python -m pip install &#x27;openstudio-si[eval]==0.5.2&#x27;
+openstudio-si eval judge --run ./outputs/evals/run-001 --config ./judge.local.yaml
+openstudio-si eval report --run ./outputs/evals/run-001</code></pre>
+        <p>This scores the captured evidence without repeating the agent task. Judge scores are advisory. Hosted judges receive the evidence being scored, so use synthetic or approved inputs.</p>
+        <h3>Providers and Amazon Bedrock</h3>
+        <p>OpenStudio SI 0.5.2 has separate settings for the agent and judge. The agent runs through Claude Code or Codex. The built-in judge provider values are <code>openai</code>, <code>azure-openai</code>, <code>anthropic</code>, <code>gemini</code>, <code>ollama</code>, and <code>openai-compatible</code>.</p>
+        <p>Native Amazon Bedrock is unavailable in this runner release. The Claude agent launcher clears Bedrock mode and uses Anthropic API authentication. The judge has no Bedrock adapter. An Amazon Bedrock API key uses <code>AWS_BEARER_TOKEN_BEDROCK</code> with a <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/api-keys-use.html">Bedrock-compatible client</a>. Setting that variable in this run configuration does not enable a Bedrock connection. If Bedrock is your only model service, you can still run the OSM script directly and use <code>plugin check-project</code>, <code>plugin validate</code>, and <code>plugin export</code>.</p>
       </section>
 
       <section id="publish">
