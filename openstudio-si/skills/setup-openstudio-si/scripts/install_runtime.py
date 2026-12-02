@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 
-DEFAULT_PACKAGE_SPEC = "openstudio-si==0.5.2"
+DEFAULT_PACKAGE_SPEC = "openstudio-si==0.5.3"
 
 
 def run(command: list[str]) -> int:

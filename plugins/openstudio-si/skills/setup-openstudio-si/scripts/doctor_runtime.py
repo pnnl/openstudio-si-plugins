@@ -15,7 +15,7 @@ try:
 except ModuleNotFoundError:  # Python 3.10 compatibility for exported helpers
     tomllib = None
 
-PLUGIN_VERSION = "0.5.2"
+PLUGIN_VERSION = "0.5.3"
 PLUGIN_CONTRACT_VERSION = "6.0"
 
 
