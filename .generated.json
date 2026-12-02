@@ -3,7 +3,7 @@
   "generator": "openstudio-si export marketplace",
   "package": {
     "name": "openstudio-si",
-    "version": "0.5.2"
+    "version": "0.5.3"
   },
   "plugin": {
     "name": "openstudio-si",
@@ -11,7 +11,7 @@
     "runtime_mode": "marketplace"
   },
   "source": {
-    "revision": "fda2421ce1a186941edaba859d5409708cfc9d5b",
+    "revision": "0c98e9b2a7837602d7319234bd942b3cb241744c",
     "dirty": null
   }
 }
